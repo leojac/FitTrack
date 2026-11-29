@@ -12,6 +12,16 @@ App para llevar el registro de entrenamientos de dos (o más) personas desde **u
 - **Configuración**: personas, mis ejercicios, volumen/vibración de la alarma, respaldo y limpieza de datos.
 - **Respaldo**: *Compartir respaldo* envía un archivo con **todo el historial** o **solo un día**. Para restaurar, abre el archivo, copia el texto y pégalo en Configuración > Restaurar. Un respaldo completo reemplaza todo; el de un día se suma sin borrar nada.
 
+## Instalar sin Android Studio
+
+El APK ya compilado va en la carpeta [`apk/`](apk/) (`apk/FitTrack.apk`).
+
+1. Pasa `FitTrack.apk` al celular (WhatsApp, Drive o cable USB).
+2. Ábrelo y acepta "instalar apps de esta fuente".
+3. Al abrir la app, permite las **Notificaciones**.
+
+Si ya tenías una versión instalada, se actualiza encima y conserva los datos.
+
 ## Cómo funciona
 
 - Es una app web de un solo archivo (`app/src/main/assets/index.html`: HTML + CSS + JS) dentro de un **WebView** de Android.
@@ -33,9 +43,9 @@ Requisitos: **Android Studio** (reciente) y un celular Android 8.0+ o un emulado
 3. En el celular activa **Opciones de desarrollador > Depuración USB** (o empareja por Wi-Fi) y conéctalo. Debe aparecer en la barra superior.
 4. Pulsa **Run ▶**.
 
-### Generar el APK para instalarlo
+### Generar el APK
 
-**Build > Build Bundle(s) / APK(s) > Build APK(s)**. El archivo queda en `app/build/outputs/apk/debug/app-debug.apk`; pásalo al celular e instálalo.
+**Build > Build Bundle(s) / APK(s) > Build APK(s)**. El archivo queda en `app/build/outputs/apk/debug/app-debug.apk`. Cópialo a `apk/` con el nombre `FitTrack.apk` (la carpeta `build/` está ignorada por Git y se borra al limpiar el proyecto, por eso no se guarda ahí).
 
 ## Si la alarma no suena
 
