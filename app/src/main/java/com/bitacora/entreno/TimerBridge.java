@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -104,6 +106,42 @@ public class TimerBridge {
         TimerLog.add(ctx, "Alarma cancelada o pausada");
         AlarmService.stop(ctx);
         TimerNotifications.cancelAll(ctx);
+    }
+
+    /** Abre la lista de tonos de alarma del celular. El resultado llega a MainActivity.onActivityResult. */
+    @JavascriptInterface
+    public void pickSound() {
+        act.runOnUiThread(new Runnable() {
+            @Override public void run() {
+                try {
+                    String cur = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("sound", "");
+                    Intent i = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM);
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Sonido del aviso");
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
+                    i.putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+                    if (!cur.isEmpty()) i.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(cur));
+                    act.startActivityForResult(i, MainActivity.REQ_SOUND);
+                } catch (Exception ignored) {
+                }
+            }
+        });
+    }
+
+    /** Nombre del sonido elegido ("Predeterminado" si no se eligio ninguno). */
+    @JavascriptInterface
+    public String soundName() {
+        try {
+            String cur = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("sound", "");
+            if (cur.isEmpty()) return "Predeterminado";
+            Ringtone r = RingtoneManager.getRingtone(ctx, Uri.parse(cur));
+            if (r == null) return "Predeterminado";
+            String t = r.getTitle(ctx);
+            return (t == null || t.isEmpty()) ? "Predeterminado" : t;
+        } catch (Exception e) {
+            return "Predeterminado";
+        }
     }
 
     @JavascriptInterface

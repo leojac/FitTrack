@@ -64,17 +64,18 @@ final class AlarmPlayer {
 
     private static void startSound(Context c, float v) {
         try {
-            Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-            if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            MediaPlayer m = new MediaPlayer();
-            m.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build());
-            m.setDataSource(c, u);
-            m.setVolume(v, v);
-            m.setLooping(true);
-            m.prepare();
+            String chosen = c.getSharedPreferences(TimerBridge.PREFS, Context.MODE_PRIVATE).getString("sound", "");
+            Uri def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            MediaPlayer m = null;
+            if (!chosen.isEmpty()) {
+                try {
+                    m = prepared(c, Uri.parse(chosen), v);
+                } catch (Exception e) {
+                    TimerLog.add(c, "No pude usar el sonido elegido, uso el predeterminado");
+                }
+            }
+            if (m == null) m = prepared(c, def, v);
             m.start();
             player = m;
         } catch (Exception e) {
@@ -86,6 +87,24 @@ final class AlarmPlayer {
             } catch (Exception e2) {
                 tone = null;
             }
+        }
+    }
+
+    private static MediaPlayer prepared(Context c, Uri u, float v) throws Exception {
+        MediaPlayer m = new MediaPlayer();
+        try {
+            m.setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build());
+            m.setDataSource(c, u);
+            m.setVolume(v, v);
+            m.setLooping(true);
+            m.prepare();
+            return m;
+        } catch (Exception e) {
+            try { m.release(); } catch (Exception ignored) {}
+            throw e;
         }
     }
 

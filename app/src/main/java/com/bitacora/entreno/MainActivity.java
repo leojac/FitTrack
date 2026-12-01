@@ -21,6 +21,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends AppCompatActivity {
 
     private static final String HOST = "appassets.androidplatform.net";
+    static final int REQ_SOUND = 77;
     private WebView web;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -67,6 +68,18 @@ public class MainActivity extends AppCompatActivity {
         });
 
         web.loadUrl("https://" + HOST + "/assets/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SOUND || resultCode != RESULT_OK || data == null) return;
+        Uri u = data.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+        String val = "";
+        // Si eligio el predeterminado del sistema, se guarda vacio
+        if (u != null && !u.equals(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM))) val = u.toString();
+        getSharedPreferences(TimerBridge.PREFS, MODE_PRIVATE).edit().putString("sound", val).apply();
+        if (web != null) web.evaluateJavascript("window.onSoundPicked&&window.onSoundPicked()", null);
     }
 
     @Override

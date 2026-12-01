@@ -88,6 +88,17 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 .tick{flex:none;display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:600;white-space:nowrap}
 .cbody{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px}
 .stickyform{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--tabh,56px));z-index:5;background:var(--bg);padding-block:8px}
+.hrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hrow.one{grid-template-columns:1fr}
+.hrow>*{min-width:0;width:100%}
+.kgrow{display:flex;gap:6px}
+.kgrow input{flex:1;min-width:0}
+.kgrow .btn{flex:none;min-width:44px;padding:0 10px}
+.dpick{position:relative;min-width:0;display:block}
+.dface{text-transform:none;letter-spacing:normal;font-weight:400;color:var(--fg);display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:10px;min-height:44px;padding:10px 12px;font-size:1rem;overflow:hidden;white-space:nowrap}
+.dface svg{flex:none;color:var(--muted)}
+.dpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;min-height:0;padding:0}
+.infobtn{flex:none;width:32px;height:32px;min-height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-weight:700;font-size:1rem;cursor:pointer;padding:0}
 .cact{display:flex;gap:8px}
 .cact .btn{flex:1}
 .hint{font-size:.85rem;color:var(--muted)}
@@ -153,8 +164,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
 .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s linear}
 .dock-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .dock-ctl .btn{flex:1;min-width:0}
-.presets{display:flex;gap:6px;flex-wrap:wrap}
-.presets button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 10px;font-size:.82rem;font-weight:600;cursor:pointer;color:var(--muted)}
+.presets{display:flex;gap:4px;flex-wrap:wrap}
+.presets button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:5px 7px;font-size:.8rem;font-weight:600;cursor:pointer;color:var(--muted)}
 .presets button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .lbl{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}.chev{transition:none}}
@@ -197,6 +208,17 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
         <button class="btn primary" style="flex:1">Agregar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal" id="infoModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <h2 id="infoTitle">1RM estimado</h2>
+    <p style="margin:0">Es el peso máximo que podrías levantar una sola vez, calculado a partir de tus series. No necesitas probar tu máximo real.</p>
+    <div class="crow"><span>Fórmula (Epley)</span><strong class="num">peso × (1 + reps ÷ 30)</strong></div>
+    <p style="margin:0"><strong>Ejemplo:</strong> 80 kg × 8 repeticiones<br><span class="num">80 × (1 + 8 ÷ 30) = 101,3 kg</span></p>
+    <p class="note" style="margin:0">Se calcula con cada serie que tenga peso y se muestra la más alta. Es más confiable con pocas repeticiones (hasta unas 10); con muchas, tiende a exagerar. Las series sin peso o con peso negativo no cuentan.</p>
+    <button type="button" class="btn primary" data-a="closeInfo">Entendido</button>
   </div>
 </div>
 
@@ -258,7 +280,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   function active(){return person(state.activeId)||state.people[0]||null}
   function avatar(p){return '<span class="av" style="background:'+p.color+'">'+esc(p.name.charAt(0).toUpperCase())+'</span>'}
   function normName(s){return s.trim().toLowerCase()}
-  var flash='', seq=0, histMode='days', histWho='all', openId;
+  var editId='', rtOpen={}, histDate='', flash='', seq=0, histMode='days', histWho='all', openId;
   function closeAdd(){var m=document.getElementById('addModal');if(m)m.hidden=true;document.body.style.overflow='';var g=document.getElementById('sugg');if(g)g.hidden=true}
   function plain(t){try{return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}catch(e){return t.toLowerCase().trim()}}
   function suggestFor(inp){
@@ -310,7 +332,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   function loadRoutineFor(r,ids){
     var today=todayStr(),added=0;
     ids=ids.filter(function(id){return !!person(id)});
-    ids.forEach(function(pid){r.items.forEach(function(it){
+    r.items.forEach(function(it){ids.forEach(function(pid){
       if(!hasLog(pid,today,it)){var nl={id:uid(),personId:pid,date:today,exercise:it,sets:[],ts:Date.now()+seq++};state.logs.push(nl);if(!added)openId=nl.id;added++}
     })});
     flash=added?('Rutina “'+r.name+'” cargada para '+namesOf(ids)+'.'):('La rutina “'+r.name+'” ya estaba cargada hoy para '+namesOf(ids)+'.');
@@ -345,7 +367,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     });
     return best;
   }
-  function setTxt(s){return s.kg>0?(s.reps+' × '+fmtKg(s.kg)+' kg'):(s.reps+' reps')}
+  function setTxt(s){return s.kg!==0?(s.reps+' × '+fmtKg(s.kg)+' kg'):(s.reps+' reps')}
 
   /* ---------- Vistas ---------- */
   function histFilter(){
@@ -381,7 +403,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
       (n?'<ol class="sets">'+sets+'</ol>':'')+
       (l.done?'':'<form class="setform" data-f="addSet" data-id="'+l.id+'">'+
         '<label>Repeticiones<input id="reps-'+l.id+'" inputmode="numeric" pattern="[0-9]*" value="'+(lastSet?lastSet.reps:'')+'" placeholder="10" required></label>'+
-        '<label>Peso (kg)<input id="kg-'+l.id+'" inputmode="decimal" value="'+(lastSet&&lastSet.kg>0?fmtKg(lastSet.kg):'')+'" placeholder="0"></label>'+
+        '<label>Peso (kg)<span class="kgrow"><input id="kg-'+l.id+'" inputmode="decimal" autocomplete="off" value="'+(lastSet&&lastSet.kg!==0?fmtKg(lastSet.kg):'')+'" placeholder="0"><button type="button" class="btn sm" data-a="negKg" data-id="'+l.id+'" aria-label="Cambiar a negativo (liga o asistencia)">±</button></span></label>'+
         '<button class="btn primary">Serie '+(n+1)+' hecha</button>'+
       '</form>')+
       '<div class="cact"><button class="btn" data-a="doneToggle" data-id="'+l.id+'">'+(l.done?'Reabrir':'✓ Terminado')+'</button>'+
@@ -391,7 +413,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
 
   function viewTrain(p){
     var today=todayStr();
-    var logs=state.logs.filter(function(l){return l.date===today&&person(l.personId)}).sort(function(a,b){return a.ts-b.ts});
+    var logs=state.logs.filter(function(l){return l.date===today&&person(l.personId)}).sort(function(a,b){
+      var c=a.exercise.localeCompare(b.exercise,'es',{sensitivity:'base'});if(c)return c;
+      var pa=state.people.findIndex(function(x){return x.id===a.personId}),pb=state.people.findIndex(function(x){return x.id===b.personId});
+      return pa-pb||a.ts-b.ts});
     var eff=openId;
     if(eff!==null&&!logs.some(function(l){return l.id===eff})){var nd=logs.filter(function(l){return !l.done})[0];eff=nd?nd.id:null}
     var doneN=logs.filter(function(l){return l.done}).length;
@@ -406,9 +431,10 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
 
   var histQ='';
   function histToggle(){
-    return '<div class="seg" role="group" aria-label="Vista del historial" style="align-self:flex-start">'+
+    return '<div class="row" style="align-items:center"><div class="seg" role="group" aria-label="Vista del historial">'+
       '<button data-a="hmode" data-m="days" aria-pressed="'+(histMode==='days')+'">Por día</button>'+
-      '<button data-a="hmode" data-m="pr" aria-pressed="'+(histMode==='pr')+'">Récords (PR)</button></div>';
+      '<button data-a="hmode" data-m="pr" aria-pressed="'+(histMode==='pr')+'">Récords (PR)</button></div>'+
+      '<button type="button" class="infobtn" data-a="openInfo" aria-label="¿Cómo se calcula el 1RM estimado?">?</button></div>';
   }
   function stat(label,val){return '<div><span class="lbl">'+label+'</span><strong class="num">'+val+'</strong></div>'}
   function whoTag(pid){var x=person(pid);return x?'<span class="who">'+avatar(x)+esc(x.name)+'</span>':''}
@@ -417,8 +443,8 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   function histMine(){
     if(histWho!=='all'&&!person(histWho))histWho='all';
     var ids=histWho==='all'?state.people.map(function(x){return x.id}):[histWho];
-    var q=plain(histQ);
-    return state.logs.filter(function(l){return ids.indexOf(l.personId)>=0&&l.sets.length&&person(l.personId)&&(!q||plain(l.exercise).indexOf(q)>=0)});
+    var q=plain(histQ),hd=histMode==='days'?histDate:'';
+    return state.logs.filter(function(l){return (!hd||l.date===hd)&&ids.indexOf(l.personId)>=0&&l.sets.length&&person(l.personId)&&(!q||plain(l.exercise).indexOf(q)>=0)});
   }
   function prGroups(mine){
     var today=todayStr(),groups={},order=[];
@@ -441,6 +467,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   }
   function emptyHist(kind){
     var q=histQ.trim();
+    if(histDate&&kind==='days')return '<div class="empty"><strong>No hay ejercicios ese día.</strong></div>';
     if(q)return '<div class="empty"><strong>No hay resultados para “'+esc(q)+'”.</strong></div>';
     if(kind==='pr')return '<div class="empty"><strong>Aún no hay récords.</strong></div>';
     return '<div class="empty"><strong>Aún no hay historial.</strong></div>';
@@ -450,14 +477,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     var showWho=state.people.length>1&&histWho==='all';
     var who=histWho==='all'?null:person(histWho),today=todayStr(),q=histQ.trim();
     return prGroups(mine).map(function(g){
-      var b=g.best,main=b.kg>0?(fmtKg(b.kg)+' kg × '+b.reps):(b.reps+' reps');
+      var b=g.best,main=b.kg!==0?(fmtKg(b.kg)+' kg × '+b.reps):(b.reps+' reps');
       var when=new Date(b.date+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});
       var stats=[];
       if(g.e1>0)stats.push(stat('1RM estimado',fmtKg(Math.round(g.e1*2)/2)+' kg'));
       stats.push(stat('Más reps en una serie',g.reps+(g.repsKg>0?' con '+fmtKg(g.repsKg)+' kg':'')));
       stats.push(stat('Días entrenado',g.dates.length));
       return '<article class="card"><header><div class="stack" style="gap:6px;min-width:0">'+(showWho?whoTag(g.pid):'')+'<h3>'+esc(g.name)+'</h3></div>'+(b.date===today&&g.before?'<span class="badge">Récord hoy</span>':'')+'</header>'+
-        '<div><div class="big num">'+main+'</div><p class="note">'+(b.kg>0?'Mejor peso':'Más repeticiones')+' · '+esc(when)+'</p></div>'+
+        '<div><div class="big num">'+main+'</div><p class="note">'+(b.kg!==0?'Mejor peso':'Más repeticiones')+' · '+esc(when)+'</p></div>'+
         '<div class="stats">'+stats.join('')+'</div></article>';
     }).join('')+'';
   }
@@ -468,7 +495,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     dates.sort().reverse();
     dates.forEach(function(d){
       var ls=mine.filter(function(l){return l.date===d}).sort(function(a,b){return a.ts-b.ts});
-      var series=0,vol=0;ls.forEach(function(l){l.sets.forEach(function(s){series++;vol+=s.reps*s.kg})});
+      var series=0,vol=0;ls.forEach(function(l){l.sets.forEach(function(s){series++;vol+=s.kg>0?s.reps*s.kg:0})});
       out+='<section class="day"><h3 style="text-transform:capitalize">'+esc(fmtDate(d))+'<small class="num">'+series+' series · '+fmtKg(vol)+' kg</small></h3>'+
         ls.map(function(l){
           return '<div class="ex"><div class="stack" style="gap:4px;min-width:0">'+(showWho?whoTag(l.personId):'')+'<strong>'+esc(l.exercise)+'</strong><p class="num">'+esc(l.sets.map(setTxt).join(' · '))+'</p></div></div>';
@@ -478,11 +505,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   }
   function histListHtml(){var mine=histMine();return histMode==='pr'?prHtml(mine):daysHtml(mine)}
   function viewHist(){
-    return '<h1>Historial</h1>'+histFilter()+
-      '<input id="hq" type="search" enterkeyhint="search" placeholder="Buscar ejercicio" autocomplete="off" maxlength="60" value="'+esc(histQ)+'" aria-label="Buscar ejercicio">'+
-      histToggle()+
-      '<button class="btn" data-a="exportHist">'+(window.AndroidFiles?'Compartir CSV':'Copiar CSV')+(histMode==='pr'?' de récords':' del historial')+'</button>'+
+    var days=histMode==='days';
+    return '<h1>Historial</h1>'+histFilter()+histToggle()+
+      '<div class="hrow'+(days?'':' one')+'">'+
+        (days?'<label class="dpick"><span class="dface"><span>'+(histDate?esc(new Date(histDate+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})):'Todas las fechas')+'</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><input id="hdate" type="date" value="'+histDate+'" max="'+todayStr()+'" aria-label="Elegir fecha"></label>':'')+
+        '<button class="btn" data-a="exportHist">'+(window.AndroidFiles?'Compartir CSV':'Copiar CSV')+'</button></div>'+
+      (days&&histDate?'<button class="btn sm" style="align-self:flex-start" data-a="hdateClear">Quitar fecha</button>':'')+
       '<p class="note" id="expMsg" aria-live="polite"></p><textarea id="expOut" readonly hidden aria-label="Contenido del CSV"></textarea>'+
+      '<input id="hq" type="search" enterkeyhint="search" placeholder="Buscar ejercicio" autocomplete="off" maxlength="60" value="'+esc(histQ)+'" aria-label="Buscar ejercicio">'+
       '<div class="stack" id="histList">'+histListHtml()+'</div>';
   }
 
@@ -493,12 +523,12 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     var mine=histMine(),rows;
     if(histMode==='pr'){
       rows=[['Persona','Ejercicio','Mejor peso (kg)','Repeticiones','Fecha','1RM estimado (kg)','Máx. repeticiones en una serie','Días entrenado']];
-      prGroups(mine).forEach(function(g){var b=g.best;rows.push([person(g.pid).name,g.name,b.kg>0?b.kg:'',b.reps,b.date,g.e1>0?Math.round(g.e1*2)/2:'',g.reps,g.dates.length])});
+      prGroups(mine).forEach(function(g){var b=g.best;rows.push([person(g.pid).name,g.name,b.kg!==0?b.kg:'',b.reps,b.date,g.e1>0?Math.round(g.e1*2)/2:'',g.reps,g.dates.length])});
       return {rows:rows,name:'bitacora-records-'+todayStr()+'.csv'};
     }
     rows=[['Fecha','Persona','Ejercicio','Serie','Repeticiones','Peso (kg)']];
     mine.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts}).forEach(function(l){
-      l.sets.forEach(function(s,i){rows.push([l.date,person(l.personId).name,l.exercise,i+1,s.reps,s.kg>0?s.kg:0])});
+      l.sets.forEach(function(s,i){rows.push([l.date,person(l.personId).name,l.exercise,i+1,s.reps,s.kg])});
     });
     return {rows:rows,name:'bitacora-historial-'+todayStr()+'.csv'};
   }
@@ -557,9 +587,11 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
       var items=r.items.map(function(it,i){
         return '<li><span>'+esc(it)+'</span><button class="x" data-a="delRoutineEx" data-id="'+r.id+'" data-i="'+i+'" aria-label="Quitar '+esc(it)+'">×</button></li>';
       }).join('');
-      return '<article class="card"><header><h3>'+esc(r.name)+'</h3><button class="btn sm danger" data-a="delRoutine" data-id="'+r.id+'">Borrar</button></header>'+
-        (items?'<ul class="rex">'+items+'</ul>':'')+
-        '<form data-f="addRoutineEx" data-id="'+r.id+'" class="row"><input id="rex-'+r.id+'" data-sugg="sg-rex-'+r.id+'" placeholder="Agregar ejercicio" autocomplete="off" maxlength="60" required><button class="btn">Agregar</button></form><div class="sugg" id="sg-rex-'+r.id+'" role="listbox" aria-label="Sugerencias" hidden></div></article>';
+      var open=!!rtOpen[r.id],n=r.items.length;
+      return '<article class="card"><button type="button" class="chead" data-a="toggleRt" data-id="'+r.id+'" aria-expanded="'+open+'"><span class="ttl"><span class="nm">'+esc(r.name)+'</span><span class="sm2">'+(n?n+(n===1?' ejercicio':' ejercicios'):'Sin ejercicios')+'</span></span><span class="chev" aria-hidden="true"></span></button>'+
+        (open?'<div class="cbody">'+(items?'<ul class="rex">'+items+'</ul>':'')+
+        '<form data-f="addRoutineEx" data-id="'+r.id+'" class="row"><input id="rex-'+r.id+'" data-sugg="sg-rex-'+r.id+'" placeholder="Agregar ejercicio" autocomplete="off" maxlength="60" required><button class="btn">Agregar</button></form><div class="sugg" id="sg-rex-'+r.id+'" role="listbox" aria-label="Sugerencias" hidden></div>'+
+        '<button class="btn sm danger" data-a="delRoutine" data-id="'+r.id+'">Borrar rutina</button></div>':'')+'</article>';
     }).join('');
     return '<h1>Rutinas</h1>'+'<form data-f="addRoutine" class="row stickyform"><input id="rname" placeholder="Nombre de la rutina" autocomplete="off" maxlength="40" required><button class="btn primary">Crear rutina</button></form>'+
       (cards||'<div class="empty"><strong>Todavía no tienes rutinas.</strong></div>');
@@ -590,11 +622,14 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
       '<label for="vol">Volumen <span id="volTxt" class="num">'+v+'%</span></label>'+
       '<input id="vol" type="range" min="0" max="100" step="5" value="'+v+'">'+
       '<label class="chk" for="vib"><input id="vib" type="checkbox"'+(state.alarmVib?' checked':'')+'>Vibrar</label>'+
+      (window.AndroidTimer&&typeof window.AndroidTimer.pickSound==='function'?'<div class="crow"><span>Sonido</span><strong id="sndName">'+esc(soundName())+'</strong></div><button class="btn" data-a="pickSound">Elegir sonido</button>':'')+
       '<button class="btn" data-a="testAlarm">Probar aviso</button>'+
       '<button class="btn" data-a="testReal">Probar con cuenta de 10 s</button>'+
       '<div class="stack" id="nstat" style="gap:8px">'+notifHtml()+'</div>'+
       (window.AndroidTimer?'<p class="note">Este volumen se suma al volumen de alarma de tu celular. Si no se oye, súbelo en Ajustes > Sonido > Volumen de alarma.</p>':'')+'</div>';
   }
+  function soundName(){try{return String(window.AndroidTimer.soundName())}catch(e){return 'Predeterminado'}}
+  window.onSoundPicked=function(){var e=document.getElementById('sndName');if(e)e.textContent=soundName()};
   function saveAlarm(){save();try{if(window.AndroidTimer)window.AndroidTimer.setAlarm(state.alarmVol,state.alarmVib)}catch(e){}}
   function refreshNotif(){var el=document.getElementById('nstat');if(el)el.innerHTML=notifHtml()}
 
@@ -608,8 +643,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   function viewPeople(){
     var rows=state.people.map(function(x){
       var c=state.logs.filter(function(l){return l.personId===x.id}).length;
+      if(editId===x.id)return '<form class="prow" data-f="renamePerson" data-id="'+x.id+'">'+avatar(x)+'<input id="renName" class="grow" value="'+esc(x.name)+'" maxlength="30" autocomplete="off" required aria-label="Nombre"><button class="btn sm primary">Guardar</button><button type="button" class="btn sm" data-a="editPerson" data-id="">Cancelar</button></form>';
       return '<div class="prow">'+avatar(x)+'<div class="grow"><strong>'+esc(x.name)+'</strong><span class="note">'+c+' ejercicios registrados</span></div>'+
-        '<button class="btn sm danger" data-a="delPerson" data-id="'+x.id+'">Borrar</button></div>';
+        '<button class="btn sm" data-a="editPerson" data-id="'+x.id+'">Editar</button><button class="btn sm danger" data-a="delPerson" data-id="'+x.id+'">Borrar</button></div>';
     }).join('');
     return '<h1>Configuración</h1><h2 style="margin-top:4px">Personas</h2><div class="plist">'+rows+'</div>'+
       '<form data-f="addPerson" class="row"><input id="newName" placeholder="Nombre de otra persona" autocomplete="off" maxlength="30" required><button class="btn primary">Agregar</button></form>'+
@@ -635,6 +671,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     Array.prototype.forEach.call(tabs.children,function(b){b.setAttribute('aria-selected',b.dataset.v===view)});
     v.innerHTML=view==='train'?viewTrain(p):view==='hist'?viewHist():view==='calc'?viewCalc():view==='routines'?viewRoutines():viewPeople();
     var tb=document.querySelector('.tabbar');if(tb)document.documentElement.style.setProperty('--tabh',tb.offsetHeight+'px');
+    var ae=document.activeElement;if(!ae||!/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))document.body.classList.remove('typing');
     paint();
   }
 
@@ -721,7 +758,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
       document.getElementById('resetBtn').hidden=!(T.running||T.paused||T.done);
       document.getElementById('restBtn').textContent=T.running?'Pausar':(T.paused?'Seguir':(T.done?'Detener alarma':'Iniciar'));
       document.getElementById('tBar').style.width=((T.running||T.paused)&&T.total?(r/T.total*100):(T.done?0:100))+'%';
-      document.getElementById('presets').innerHTML=[30,60,90,120,180].map(function(s){return '<button data-a="preset" data-s="'+s+'" aria-pressed="'+(state.rest===s)+'">'+(s<60?s+' s':(s/60)+' min')+'</button>'}).join('');
+      document.getElementById('presets').innerHTML=[30,60,90,120,180,300].map(function(s){return '<button data-a="preset" data-s="'+s+'" aria-pressed="'+(state.rest===s)+'">'+(s<60?s+' s':(s/60)+' min')+'</button>'}).join('');
     }else{
       time.textContent=fmtClock(swElapsed());
       time.className='time num';
@@ -778,9 +815,20 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     openNotifSettings:function(){try{window.AndroidTimer.openNotificationSettings()}catch(e){}},
     pctSet:function(b){calc.pct=b.dataset.v;var i=document.getElementById('cpct');if(i)i.value=calc.pct;refreshPct()},
     exportHist:function(){doExport()},
+    editPerson:function(b){editId=b.dataset.id||'';render();var i=document.getElementById('renName');if(i){i.focus();i.select()}},
+    pickSound:function(){try{window.AndroidTimer.pickSound()}catch(e){}},
+    negKg:function(b){
+      var i=document.getElementById('kg-'+b.dataset.id);if(!i)return;
+      var v=i.value.trim();i.value=v.charAt(0)==='-'?v.slice(1):'-'+v;
+      i.focus();try{var n=i.value.length;i.setSelectionRange(n,n)}catch(e){}
+    },
+    toggleRt:function(b){rtOpen[b.dataset.id]=!rtOpen[b.dataset.id];render()},
+    hdateClear:function(){histDate='';render()},
     hmode:function(b){histMode=b.dataset.m;render()},
     delCustomEx:function(b){state.exercises.splice(+b.dataset.i,1);save();render()},
     hwho:function(b){histWho=b.dataset.id;render()},
+    openInfo:function(){document.getElementById('infoModal').hidden=false},
+    closeInfo:function(){document.getElementById('infoModal').hidden=true},
     openAdd:function(){openAdd()},
     closeAdd:function(){closeAdd()},
     delRoutine:function(b){armed(b,'¿Seguro?',function(){state.routines=state.routines.filter(function(x){return x.id!==b.dataset.id});save();render()})},
@@ -877,6 +925,11 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
       if(!name){document.getElementById('mEx').focus();return}
       closeAdd();addExFor(ids,name);
     },
+    renamePerson:function(f){
+      var x=person(f.dataset.id),n=document.getElementById('renName').value.trim();
+      if(x&&n){x.name=n;flash='Nombre cambiado a “'+n+'”.'}
+      editId='';save();render();
+    },
     addCustomEx:function(f){
       var name=f.querySelector('input').value.trim();if(!name)return;
       var res=ensureEx(name);
@@ -885,7 +938,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     },
     addRoutine:function(f){
       var name=f.querySelector('input').value.trim();if(!name)return;
-      state.routines.push({id:uid(),name:name,items:[]});save();render();
+      var nr={id:uid(),name:name,items:[]};state.routines.push(nr);rtOpen[nr.id]=true;save();render();
     },
     addRoutineEx:function(f){
       var r=state.routines.filter(function(x){return x.id===f.dataset.id})[0],name=f.querySelector('input').value.trim();
@@ -898,19 +951,20 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
     addSet:function(f){
       var l=state.logs.filter(function(x){return x.id===f.dataset.id})[0];if(!l)return;
       var reps=parseInt(f.querySelector('input[id^="reps-"]').value,10);
-      var kg=parseFloat(String(f.querySelector('input[id^="kg-"]').value).replace(',','.'));
+      var kg=parseFloat(String(f.querySelector('input[id^="kg-"]').value).replace(',','.').replace(/[−–]/g,'-'));
       if(!(reps>0))return;
-      l.sets.push({reps:reps,kg:kg>0?kg:0});openId=l.id;save();render();
+      l.sets.push({reps:reps,kg:isFinite(kg)?kg:0});openId=l.id;save();render();
     }
   };
 
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAdd()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeAdd();var im=document.getElementById('infoModal');if(im)im.hidden=true}});
   document.addEventListener('change',function(e){if(e.target.id==='mType')syncAddType();if(e.target.id==='bkScope')document.getElementById('bkDay').hidden=e.target.value!=='day';if(e.target.id==='vib'){state.alarmVib=!!e.target.checked;saveAlarm()}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshNotif()});
   window.addEventListener('focus',refreshNotif);
   document.addEventListener('input',function(e){
     if(e.target.id==='vol'){state.alarmVol=+e.target.value;var t=document.getElementById('volTxt');if(t)t.textContent=state.alarmVol+'%';saveAlarm();return}
     var id=e.target.id;
+    if(id==='hdate'){histDate=e.target.value;render();return}
     if(id==='hq'){histQ=e.target.value;var L=document.getElementById('histList');if(L)L.innerHTML=histListHtml();return}
     if(id==='cpct'){calc.pct=e.target.value;refreshPct();return}
     if(id==='cbase'){calc.base=e.target.value;refreshPct();return}
@@ -926,6 +980,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:38px;text-overflow:
   document.addEventListener('focusin',function(e){if(e.target.dataset&&e.target.dataset.sugg)suggestFor(e.target)});
   document.addEventListener('click',function(e){
     if(e.target.id==='addModal'){closeAdd();return}
+    if(e.target.id==='infoModal'){e.target.hidden=true;return}
     var b=e.target.closest('[data-a]');if(!b)return;
     var fn=A[b.dataset.a];if(fn)fn(b);
   });
